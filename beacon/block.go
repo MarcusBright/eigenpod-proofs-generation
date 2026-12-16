@@ -3,7 +3,7 @@ package beacon
 import (
 	"github.com/Layr-Labs/eigenpod-proofs-generation/common"
 	"github.com/attestantio/go-eth2-client/spec/phase0"
-	ssz "github.com/ferranbt/fastssz"
+	"github.com/pk910/dynamic-ssz/hasher"
 )
 
 // refer to this: https://github.com/attestantio/go-eth2-client/blob/654ac05b4c534d96562329f988655e49e5743ff5/spec/phase0/beaconblockheader_encoding.go
@@ -19,7 +19,7 @@ func ProveStateRootAgainstBlockHeader(b *phase0.BeaconBlockHeader) (common.Proof
 func GetBlockHeaderFieldRoots(blockHeader *phase0.BeaconBlockHeader) ([]phase0.Root, error) {
 	blockHeaderContainerRoots := make([]phase0.Root, BEACON_BLOCK_HEADER_NUM_FIELDS)
 
-	hh := ssz.NewHasher()
+	hh := hasher.NewHasher()
 
 	hh.PutUint64(uint64(blockHeader.Slot))
 	copy(blockHeaderContainerRoots[0][:], hh.Hash())

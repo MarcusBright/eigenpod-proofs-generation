@@ -6,7 +6,8 @@ import (
 	"github.com/attestantio/go-eth2-client/spec/altair"
 	"github.com/attestantio/go-eth2-client/spec/fulu"
 	"github.com/attestantio/go-eth2-client/spec/phase0"
-	ssz "github.com/ferranbt/fastssz"
+	"github.com/pk910/dynamic-ssz/hasher"
+	"github.com/pk910/dynamic-ssz/sszutils"
 )
 
 // taken from https://github.com/attestantio/go-eth2-client/blob/4ee14baa752e16d5868d83fa559f1f7c7ffc198f/spec/fulu/beaconstate_ssz.go#L780
@@ -14,7 +15,7 @@ func ComputeBeaconStateTopLevelRootsFulu(b *fulu.BeaconState) (*VersionedBeaconS
 	var err error
 	beaconStateTopLevelRoots := &BeaconStateTopLevelRootsFulu{}
 
-	hh := ssz.NewHasher()
+	hh := hasher.NewHasher()
 
 	// Field (0) 'GenesisTime'
 	hh.PutUint64(b.GenesisTime)
@@ -24,7 +25,7 @@ func ComputeBeaconStateTopLevelRootsFulu(b *fulu.BeaconState) (*VersionedBeaconS
 
 	// Field (1) 'GenesisValidatorsRoot'
 	if size := len(b.GenesisValidatorsRoot); size != 32 {
-		err = ssz.ErrBytesLengthFn("BeaconState.GenesisValidatorsRoot", size, 32)
+		err = sszutils.ErrVectorLengthFn(size, 32)
 		return nil, err
 	}
 	hh.PutBytes(b.GenesisValidatorsRoot[:])
@@ -65,13 +66,13 @@ func ComputeBeaconStateTopLevelRootsFulu(b *fulu.BeaconState) (*VersionedBeaconS
 	// Field (5) 'BlockRoots'
 	{
 		if size := len(b.BlockRoots); size != 8192 {
-			err = ssz.ErrVectorLengthFn("BeaconState.BlockRoots", size, 8192)
+			err = sszutils.ErrVectorLengthFn(size, 8192)
 			return nil, err
 		}
 		subIndx := hh.Index()
 		for _, i := range b.BlockRoots {
 			if len(i) != 32 {
-				err = ssz.ErrBytesLength
+				err = sszutils.ErrVectorLength
 				return nil, err
 			}
 			hh.Append(i[:])
@@ -86,13 +87,13 @@ func ComputeBeaconStateTopLevelRootsFulu(b *fulu.BeaconState) (*VersionedBeaconS
 	// Field (6) 'StateRoots'
 	{
 		if size := len(b.StateRoots); size != 8192 {
-			err = ssz.ErrVectorLengthFn("BeaconState.StateRoots", size, 8192)
+			err = sszutils.ErrVectorLengthFn(size, 8192)
 			return nil, err
 		}
 		subIndx := hh.Index()
 		for _, i := range b.StateRoots {
 			if len(i) != 32 {
-				err = ssz.ErrBytesLength
+				err = sszutils.ErrVectorLength
 				return nil, err
 			}
 			hh.Append(i[:])
@@ -107,19 +108,19 @@ func ComputeBeaconStateTopLevelRootsFulu(b *fulu.BeaconState) (*VersionedBeaconS
 	// Field (7) 'HistoricalRoots'
 	{
 		if size := len(b.HistoricalRoots); size > 16777216 {
-			err = ssz.ErrListTooBigFn("BeaconState.HistoricalRoots", size, 16777216)
+			err = sszutils.ErrListLengthFn(size, 16777216)
 			return nil, err
 		}
 		subIndx := hh.Index()
 		for _, i := range b.HistoricalRoots {
 			if len(i) != 32 {
-				err = ssz.ErrBytesLength
+				err = sszutils.ErrVectorLength
 				return nil, err
 			}
 			hh.Append(i[:])
 		}
 		numItems := uint64(len(b.HistoricalRoots))
-		hh.MerkleizeWithMixin(subIndx, numItems, ssz.CalculateLimit(16777216, numItems, 32))
+		hh.MerkleizeWithMixin(subIndx, numItems, sszutils.CalculateLimit(16777216, numItems, 32))
 		tmp7 := phase0.Root(common.ConvertTo32ByteArray(hh.Hash()))
 		beaconStateTopLevelRoots.HistoricalRootsRoot = &tmp7
 		// copy(beaconStateTopLevelRoots.HistoricalRootsRoot[:], hh.Hash())
@@ -143,7 +144,7 @@ func ComputeBeaconStateTopLevelRootsFulu(b *fulu.BeaconState) (*VersionedBeaconS
 		subIndx := hh.Index()
 		num := uint64(len(b.ETH1DataVotes))
 		if num > 2048 {
-			err = ssz.ErrIncorrectListSize
+			err = sszutils.ErrListLengthFn(num, 134217728)
 			return nil, err
 		}
 		for _, elem := range b.ETH1DataVotes {
@@ -170,7 +171,7 @@ func ComputeBeaconStateTopLevelRootsFulu(b *fulu.BeaconState) (*VersionedBeaconS
 		subIndx := hh.Index()
 		num := uint64(len(b.Validators))
 		if num > 1099511627776 {
-			err = ssz.ErrIncorrectListSize
+			err = sszutils.ErrListLengthFn(num, 1099511627776)
 			return nil, err
 		}
 		for _, elem := range b.Validators {
@@ -188,7 +189,7 @@ func ComputeBeaconStateTopLevelRootsFulu(b *fulu.BeaconState) (*VersionedBeaconS
 	// Field (12) 'Balances'
 	{
 		if size := len(b.Balances); size > 1099511627776 {
-			err = ssz.ErrListTooBigFn("BeaconState.Balances", size, 1099511627776)
+			err = sszutils.ErrListLengthFn(size, 1099511627776)
 			return nil, err
 		}
 		subIndx := hh.Index()
@@ -198,7 +199,7 @@ func ComputeBeaconStateTopLevelRootsFulu(b *fulu.BeaconState) (*VersionedBeaconS
 		hh.FillUpTo32()
 		numItems := uint64(len(b.Balances))
 
-		hh.MerkleizeWithMixin(subIndx, numItems, ssz.CalculateLimit(1099511627776, numItems, 8))
+		hh.MerkleizeWithMixin(subIndx, numItems, sszutils.CalculateLimit(1099511627776, numItems, 8))
 		tmp12 := phase0.Root(common.ConvertTo32ByteArray(hh.Hash()))
 		beaconStateTopLevelRoots.BalancesRoot = &tmp12
 		// copy(beaconStateTopLevelRoots.BalancesRoot[:], hh.Hash())
@@ -208,13 +209,13 @@ func ComputeBeaconStateTopLevelRootsFulu(b *fulu.BeaconState) (*VersionedBeaconS
 	// Field (13) 'RANDAOMixes'
 	{
 		if size := len(b.RANDAOMixes); size != 65536 {
-			err = ssz.ErrVectorLengthFn("BeaconState.RANDAOMixes", size, 65536)
+			err = sszutils.ErrVectorLengthFn(size, 65536)
 			return nil, err
 		}
 		subIndx := hh.Index()
 		for _, i := range b.RANDAOMixes {
 			if len(i) != 32 {
-				err = ssz.ErrBytesLength
+				err = sszutils.ErrVectorLength
 				return nil, err
 			}
 			hh.Append(i[:])
@@ -229,7 +230,7 @@ func ComputeBeaconStateTopLevelRootsFulu(b *fulu.BeaconState) (*VersionedBeaconS
 	// Field (14) 'Slashings'
 	{
 		if size := len(b.Slashings); size != 8192 {
-			err = ssz.ErrVectorLengthFn("BeaconState.Slashings", size, 8192)
+			err = sszutils.ErrVectorLengthFn(size, 8192)
 			return nil, err
 		}
 		subIndx := hh.Index()
@@ -246,7 +247,7 @@ func ComputeBeaconStateTopLevelRootsFulu(b *fulu.BeaconState) (*VersionedBeaconS
 	// Field (15) 'PreviousEpochParticipation'
 	{
 		if size := len(b.PreviousEpochParticipation); size > 1099511627776 {
-			err = ssz.ErrListTooBigFn("BeaconState.PreviousEpochParticipation", size, 1099511627776)
+			err = sszutils.ErrListLengthFn(size, 1099511627776)
 			return nil, err
 		}
 		subIndx := hh.Index()
@@ -255,7 +256,7 @@ func ComputeBeaconStateTopLevelRootsFulu(b *fulu.BeaconState) (*VersionedBeaconS
 		}
 		hh.FillUpTo32()
 		numItems := uint64(len(b.PreviousEpochParticipation))
-		hh.MerkleizeWithMixin(subIndx, numItems, ssz.CalculateLimit(1099511627776, numItems, 1))
+		hh.MerkleizeWithMixin(subIndx, numItems, sszutils.CalculateLimit(1099511627776, numItems, 1))
 		tmp15 := phase0.Root(common.ConvertTo32ByteArray(hh.Hash()))
 		beaconStateTopLevelRoots.PreviousEpochParticipationRoot = &tmp15
 		// copy(beaconStateTopLevelRoots.PreviousEpochParticipationRoot[:], hh.Hash())
@@ -265,7 +266,7 @@ func ComputeBeaconStateTopLevelRootsFulu(b *fulu.BeaconState) (*VersionedBeaconS
 	// Field (16) 'CurrentEpochParticipation'
 	{
 		if size := len(b.CurrentEpochParticipation); size > 1099511627776 {
-			err = ssz.ErrListTooBigFn("BeaconState.CurrentEpochParticipation", size, 1099511627776)
+			err = sszutils.ErrListLengthFn(size, 1099511627776)
 			return nil, err
 		}
 		subIndx := hh.Index()
@@ -274,7 +275,7 @@ func ComputeBeaconStateTopLevelRootsFulu(b *fulu.BeaconState) (*VersionedBeaconS
 		}
 		hh.FillUpTo32()
 		numItems := uint64(len(b.CurrentEpochParticipation))
-		hh.MerkleizeWithMixin(subIndx, numItems, ssz.CalculateLimit(1099511627776, numItems, 1))
+		hh.MerkleizeWithMixin(subIndx, numItems, sszutils.CalculateLimit(1099511627776, numItems, 1))
 		tmp16 := phase0.Root(common.ConvertTo32ByteArray(hh.Hash()))
 		beaconStateTopLevelRoots.CurrentEpochParticipationRoot = &tmp16
 		// copy(beaconStateTopLevelRoots.CurrentEpochParticipationRoot[:], hh.Hash())
@@ -283,7 +284,7 @@ func ComputeBeaconStateTopLevelRootsFulu(b *fulu.BeaconState) (*VersionedBeaconS
 
 	// Field (17) 'JustificationBits'
 	if size := len(b.JustificationBits); size != 1 {
-		err = ssz.ErrBytesLengthFn("BeaconState.JustificationBits", size, 1)
+		err = sszutils.ErrVectorLengthFn(size, 1)
 		return nil, err
 	}
 	hh.PutBytes(b.JustificationBits)
@@ -330,7 +331,7 @@ func ComputeBeaconStateTopLevelRootsFulu(b *fulu.BeaconState) (*VersionedBeaconS
 	// Field (21) 'InactivityScores'
 	{
 		if size := len(b.InactivityScores); size > 1099511627776 {
-			err = ssz.ErrListTooBigFn("BeaconState.InactivityScores", size, 1099511627776)
+			err = sszutils.ErrListLengthFn(size, 1099511627776)
 			return nil, err
 		}
 		subIndx := hh.Index()
@@ -339,7 +340,7 @@ func ComputeBeaconStateTopLevelRootsFulu(b *fulu.BeaconState) (*VersionedBeaconS
 		}
 		hh.FillUpTo32()
 		numItems := uint64(len(b.InactivityScores))
-		hh.MerkleizeWithMixin(subIndx, numItems, ssz.CalculateLimit(1099511627776, numItems, 8))
+		hh.MerkleizeWithMixin(subIndx, numItems, sszutils.CalculateLimit(1099511627776, numItems, 8))
 		tmp21 := phase0.Root(common.ConvertTo32ByteArray(hh.Hash()))
 		beaconStateTopLevelRoots.InactivityScoresRoot = &tmp21
 		// copy(beaconStateTopLevelRoots.InactivityScoresRoot[:], hh.Hash())
@@ -396,7 +397,7 @@ func ComputeBeaconStateTopLevelRootsFulu(b *fulu.BeaconState) (*VersionedBeaconS
 		subIndx := hh.Index()
 		num := uint64(len(b.HistoricalSummaries))
 		if num > 16777216 {
-			err = ssz.ErrIncorrectListSize
+			err = sszutils.ErrListLengthFn(num, 16777216)
 			return nil, err
 		}
 		for _, elem := range b.HistoricalSummaries {
@@ -451,7 +452,7 @@ func ComputeBeaconStateTopLevelRootsFulu(b *fulu.BeaconState) (*VersionedBeaconS
 		subIndx := hh.Index()
 		num := uint64(len(b.PendingDeposits))
 		if num > 134217728 {
-			err = ssz.ErrIncorrectListSize
+			err = sszutils.ErrListLengthFn(num, 134217728)
 			return nil, err
 		}
 		for _, elem := range b.PendingDeposits {
@@ -470,7 +471,7 @@ func ComputeBeaconStateTopLevelRootsFulu(b *fulu.BeaconState) (*VersionedBeaconS
 		subIndx := hh.Index()
 		num := uint64(len(b.PendingPartialWithdrawals))
 		if num > 134217728 {
-			err = ssz.ErrIncorrectListSize
+			err = sszutils.ErrListLengthFn(num, 134217728)
 			return nil, err
 		}
 		for _, elem := range b.PendingPartialWithdrawals {
@@ -489,7 +490,7 @@ func ComputeBeaconStateTopLevelRootsFulu(b *fulu.BeaconState) (*VersionedBeaconS
 		subIndx := hh.Index()
 		num := uint64(len(b.PendingConsolidations))
 		if num > 262144 {
-			err = ssz.ErrIncorrectListSize
+			err = sszutils.ErrListLengthFn(num, 262144)
 			return nil, err
 		}
 		for _, elem := range b.PendingConsolidations {
@@ -506,7 +507,7 @@ func ComputeBeaconStateTopLevelRootsFulu(b *fulu.BeaconState) (*VersionedBeaconS
 	// Field (37) 'ProposerLookahead' (new field for Fulu)
 	{
 		if size := len(b.ProposerLookahead); size != 64 {
-			err = ssz.ErrVectorLengthFn("BeaconState.ProposerLookahead", size, 64)
+			err = sszutils.ErrVectorLengthFn(size, 64)
 			return nil, err
 		}
 		subIndx := hh.Index()
