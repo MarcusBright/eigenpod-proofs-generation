@@ -89,6 +89,18 @@ func (epp *EigenPodProofs) ComputeBeaconStateRoot(state *spec.VersionedBeaconSta
 				return stateRoot, nil
 			},
 		)
+	case spec.DataVersionGloas:
+		beaconState := state.Gloas
+		beaconStateRoot, err = epp.loadOrComputeBeaconStateRoot(
+			beaconState.Slot,
+			func() (phase0.Root, error) {
+				stateRoot, err := beaconState.HashTreeRoot()
+				if err != nil {
+					return phase0.Root{}, err
+				}
+				return stateRoot, nil
+			},
+		)
 	case spec.DataVersionElectra:
 		beaconState := state.Electra
 		beaconStateRoot, err = epp.loadOrComputeBeaconStateRoot(
@@ -151,6 +163,8 @@ func (epp *EigenPodProofs) ComputeVersionedBeaconStateTopLevelRoots(beaconState 
 	switch beaconState.Version {
 	case spec.DataVersionFulu:
 		return beacon.ComputeBeaconStateTopLevelRootsFulu(beaconState.Fulu)
+	case spec.DataVersionGloas:
+		return beacon.ComputeBeaconStateTopLevelRootsGloas(beaconState.Gloas)
 	case spec.DataVersionElectra:
 		return beacon.ComputeBeaconStateTopLevelRootsElectra(beaconState.Electra)
 	case spec.DataVersionDeneb:

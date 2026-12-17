@@ -14,6 +14,7 @@ type VersionedBeaconStateTopLevelRoots struct {
 	Deneb   *BeaconStateTopLevelRootsDeneb
 	Electra *BeaconStateTopLevelRootsElectra
 	Fulu    *BeaconStateTopLevelRootsFulu
+	Gloas   *BeaconStateTopLevelRootsGloas
 }
 
 func (v *VersionedBeaconStateTopLevelRoots) GetBalancesRoot() (*phase0.Root, error) {
@@ -24,6 +25,8 @@ func (v *VersionedBeaconStateTopLevelRoots) GetBalancesRoot() (*phase0.Root, err
 		return v.Electra.BalancesRoot, nil
 	case spec.DataVersionFulu:
 		return v.Fulu.BalancesRoot, nil
+	case spec.DataVersionGloas:
+		return v.Gloas.BalancesRoot, nil
 	default:
 		return nil, errors.New("unsupported beacon state version")
 	}
@@ -141,6 +144,55 @@ type BeaconStateTopLevelRootsFulu struct {
 	ProposerLookaheadRoot             *phase0.Root
 }
 
+type BeaconStateTopLevelRootsGloas struct {
+	GenesisTimeRoot                   *phase0.Root
+	GenesisValidatorsRoot             *phase0.Root
+	SlotRoot                          *phase0.Root
+	ForkRoot                          *phase0.Root
+	LatestBlockHeaderRoot             *phase0.Root
+	BlockRootsRoot                    *phase0.Root
+	StateRootsRoot                    *phase0.Root
+	HistoricalRootsRoot               *phase0.Root
+	ETH1DataRoot                      *phase0.Root
+	ETH1DataVotesRoot                 *phase0.Root
+	ETH1DepositIndexRoot              *phase0.Root
+	ValidatorsRoot                    *phase0.Root
+	BalancesRoot                      *phase0.Root
+	RANDAOMixesRoot                   *phase0.Root
+	SlashingsRoot                     *phase0.Root
+	PreviousEpochParticipationRoot    *phase0.Root
+	CurrentEpochParticipationRoot     *phase0.Root
+	JustificationBitsRoot             *phase0.Root
+	PreviousJustifiedCheckpointRoot   *phase0.Root
+	CurrentJustifiedCheckpointRoot    *phase0.Root
+	FinalizedCheckpointRoot           *phase0.Root
+	InactivityScoresRoot              *phase0.Root
+	CurrentSyncCommitteeRoot          *phase0.Root
+	NextSyncCommitteeRoot             *phase0.Root
+	LatestBlockHashRoot               *phase0.Root
+	NextWithdrawalIndexRoot           *phase0.Root
+	NextWithdrawalValidatorIndexRoot  *phase0.Root
+	HistoricalSummariesRoot           *phase0.Root
+	DepositRequestsStartIndexRoot     *phase0.Root
+	DepositBalanceToConsumeRoot       *phase0.Root
+	ExitBalanceToConsumeRoot          *phase0.Root
+	EarliestExitEpochRoot             *phase0.Root
+	ConsolidationBalanceToConsumeRoot *phase0.Root
+	EarliestConsolidationEpochRoot    *phase0.Root
+	PendingDepositsRoot               *phase0.Root
+	PendingPartialWithdrawalsRoot     *phase0.Root
+	PendingConsolidationsRoot         *phase0.Root
+	ProposerLookaheadRoot             *phase0.Root
+	BuildersRoot                      *phase0.Root
+	NextWithdrawalBuilderIndexRoot    *phase0.Root
+	ExecutionPayloadAvailabilityRoot  *phase0.Root
+	BuilderPendingPaymentsRoot        *phase0.Root
+	BuilderPendingWithdrawalsRoot     *phase0.Root
+	LatestExecutionPayloadBidRoot     *phase0.Root
+	PayloadExpectedWithdrawalsRoot    *phase0.Root
+	PTCWindowRoot                     *phase0.Root
+}
+
 func ProveBeaconTopLevelRootAgainstBeaconState(beaconTopLevelRoots *VersionedBeaconStateTopLevelRoots, index uint64) (common.Proof, error) {
 	var v reflect.Value
 	var treeHeight uint64
@@ -154,6 +206,9 @@ func ProveBeaconTopLevelRootAgainstBeaconState(beaconTopLevelRoots *VersionedBea
 	case spec.DataVersionFulu:
 		v = reflect.ValueOf(*beaconTopLevelRoots.Fulu)
 		treeHeight = BEACON_STATE_TREE_HEIGHT_FULU
+	case spec.DataVersionGloas:
+		v = reflect.ValueOf(*beaconTopLevelRoots.Gloas)
+		treeHeight = BEACON_STATE_TREE_HEIGHT_GLOAS
 	default:
 		return nil, errors.New("unsupported beacon state version")
 	}

@@ -7,12 +7,15 @@ import (
 	"github.com/attestantio/go-eth2-client/spec/deneb"
 	"github.com/attestantio/go-eth2-client/spec/electra"
 	"github.com/attestantio/go-eth2-client/spec/fulu"
+	"github.com/attestantio/go-eth2-client/spec/gloas"
 )
 
 func GetGenesisTime(state *spec.VersionedBeaconState) (uint64, error) {
 	switch state.Version {
 	case spec.DataVersionFulu:
 		return state.Fulu.GenesisTime, nil
+	case spec.DataVersionGloas:
+		return state.Gloas.GenesisTime, nil
 	case spec.DataVersionElectra:
 		return state.Electra.GenesisTime, nil
 	case spec.DataVersionDeneb:
@@ -36,6 +39,11 @@ func CreateVersionedSignedBlock(block interface{}) (spec.VersionedSignedBeaconBl
 		signedBlock.Message = &s
 		versionedBlock.Deneb = &signedBlock
 		versionedBlock.Version = spec.DataVersionDeneb
+	case gloas.BeaconBlock:
+		var signedBlock gloas.SignedBeaconBlock
+		signedBlock.Message = &s
+		versionedBlock.Gloas = &signedBlock
+		versionedBlock.Version = spec.DataVersionGloas
 	default:
 		return versionedBlock, errors.New("unsupported beacon block version")
 	}
@@ -49,6 +57,9 @@ func CreateVersionedState(state interface{}) (spec.VersionedBeaconState, error) 
 	case *fulu.BeaconState:
 		versionedState.Fulu = s
 		versionedState.Version = spec.DataVersionFulu
+	case *gloas.BeaconState:
+		versionedState.Gloas = s
+		versionedState.Version = spec.DataVersionGloas
 	case *electra.BeaconState:
 		versionedState.Electra = s
 		versionedState.Version = spec.DataVersionElectra
@@ -63,8 +74,16 @@ func CreateVersionedState(state interface{}) (spec.VersionedBeaconState, error) 
 
 func UnmarshalSSZVersionedBeaconState(data []byte) (*spec.VersionedBeaconState, error) {
 	beaconState := &spec.VersionedBeaconState{}
+	gloasBeaconState := &gloas.BeaconState{}
+	err := gloasBeaconState.UnmarshalSSZ(data)
+	if err == nil {
+		beaconState.Gloas = gloasBeaconState
+		beaconState.Version = spec.DataVersionGloas
+		return beaconState, nil
+	}
+
 	fuluBeaconState := &fulu.BeaconState{}
-	err := fuluBeaconState.UnmarshalSSZ(data)
+	err = fuluBeaconState.UnmarshalSSZ(data)
 	if err != nil {
 		// If Fulu fails, try Electra
 		electraBeaconState := &electra.BeaconState{}
@@ -98,6 +117,11 @@ func MarshalSSZVersionedBeaconState(beaconState spec.VersionedBeaconState) ([]by
 	switch beaconState.Version {
 	case spec.DataVersionFulu:
 		data, err = beaconState.Fulu.MarshalSSZ()
+		if err != nil {
+			return nil, err
+		}
+	case spec.DataVersionGloas:
+		data, err = beaconState.Gloas.MarshalSSZ()
 		if err != nil {
 			return nil, err
 		}
